@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>حلقات بورومي - نصوص في الجهات المحددة</title>
+    <style>
+        :root {
+            --bg: #e8ecf1;
+            --canvas-bg: #f8f9fb;
+            --text: #2c3e50;
+            --group-bg: rgba(255,255,255,0.7);
+            --counter-bg: rgba(255,255,255,0.8);
+            --legend-bg: rgba(255,255,255,0.8);
+            --shadow: rgba(0,0,0,0.08);
+            --btn-shadow: rgba(0,0,0,0.15);
+            --label-opacity: 0.7;
+        }
+        .dark-mode {
+            --bg: #1a1a2e;
+            --canvas-bg: #16213e;
+            --text: #ffffff;
+            --group-bg: rgba(255,255,255,0.08);
+            --counter-bg: rgba(255,255,255,0.15);
+            --legend-bg: #0f3460;
+            --shadow: rgba(0,0,0,0.3);
+            --btn-shadow: rgba(0,0,0,0.3);
+            --label-opacity: 0.8;
+        }
+        body {
+            margin: 0;
+            padding: 0;
+            background: var(--bg);
+            font-family: system-ui, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow-y: auto;
+            touch-action: manipulation;
+            color: var(--text);
+            min-height: 100vh;
+            transition: background 0.4s, color 0.4s;
+        }
+        .toolbar {
+            display: flex;
+            gap: 8px;
+            margin: 10px;
+            flex-wrap: wrap;
+            z-index: 10;
+            justify-content: center;
+            max-width: 850px;
+        }
+        .group {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+            background: var(--group-bg);
+            padding: 6px 10px;
+            border-radius: 12px;
+            flex-wrap: wrap;
+            justify-content: center;
+            box-shadow: 0 2px 6px var(--shadow);
+            transition: background 0.4s;
+        }
+        .group-label {
+            font-weight: bold;
+            font-size: 0.8rem;
+            opacity: var(--label-opacity);
+            min-width: 20px;
+            text-align: center;
+        }
+        button {
+            padding: 8px 12px;
+            font-weight: bold;
+            border: none;
+            border-radius: 16px;
+            cursor: pointer;
+            color: white;
+            box-shadow: 0 3px 8px var(--btn-shadow);
+            font-size: 0.8rem;
+            transition: 0.2s;
+            white-space: nowrap;
+        }
+        button:active {
+            transform: scale(0.94);
+            filter: brightness(0.85);
+        }
+        button:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+        .btn-Z { background: #e94560; }
+        .btn-X { background: #27ae60; }
+        .btn-Y { background: #2980b9; }
+        .btn-scramble { background: #f39c12; font-size: 0.9rem; padding: 10px 20px; }
+        .btn-solve { background: #9b59b6; font-size: 0.9rem; padding: 10px 20px; }
+        .btn-reset { background: #636e72; }
+        .btn-theme {
+            background: transparent;
+            border: 2px solid var(--text);
+            color: var(--text);
+            font-size: 1.2rem;
+            padding: 6px 10px;
+            box-shadow: none;
+            opacity: 0.7;
+            transition: opacity 0.3s, background 0.3s;
+        }
+        .btn-theme:hover { opacity: 1; background: rgba(128,128,128,0.1); }
+        .btn-fullscreen {
+            background: transparent;
+            border: 2px solid var(--text);
+            color: var(--text);
+            font-size: 1.2rem;
+            padding: 6px 10px;
+            box-shadow: none;
+            opacity: 0.7;
+            transition: opacity 0.3s, background 0.3s;
+        }
+        .btn-fullscreen:hover { opacity: 1; background: rgba(128,128,128,0.1); }
+        .special-group { display: flex; gap: 8px; align-items: center; }
+        .utility-group { display: flex; gap: 6px; align-items: center; }
+        .move-counter {
+            background: var(--counter-bg);
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: bold;
+            color: var(--text);
+            box-shadow: 0 1px 4px var(--shadow);
+            transition: background 0.4s, color 0.4s;
+        }
+        canvas {
+            display: block;
+            background: var(--canvas-bg);
+            border-radius: 20px;
+            box-shadow: 0 10px 30px var(--shadow);
+            transition: background 0.4s;
+        }
+        .legend {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin: 12px;
+            background: var(--legend-bg);
+            padding: 8px 18px;
+            border-radius: 30px;
+            box-shadow: 0 2px 6px var(--shadow);
+            transition: background 0.4s;
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: var(--text);
+            transition: color 0.4s;
+        }
+        .legend-dot {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            border: 2px solid var(--text);
+            transition: border-color 0.4s;
+        }
+        .fullscreen-mode { background: black; }
+        .fullscreen-mode canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            border-radius: 0;
+            box-shadow: none;
+            z-index: 0;
+        }
+        .fullscreen-mode .toolbar {
+            position: fixed;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1000;
+            background: var(--group-bg);
+            padding: 8px;
+            border-radius: 16px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.4);
+        }
+        .fullscreen-mode .legend {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            z-index: 1000;
+            backdrop-filter: blur(10px);
+            margin: 0;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.4);
+        }
+    </style>
+</head>
+<body>
+<div class="toolbar">
+    <div class="special-group">
+        <button class="btn-scramble" id="scrambleBtn">🎲 خلط عشوائي</button>
+        <button class="btn-solve" id="solveBtn" disabled>✨ حل</button>
+        <button class="btn-reset" id="resetBtn">⟲ إعادة تعيين</button>
+        <span class="move-counter" id="moveCounter">الحركات: 0</span>
+    </div>
+    <div class="utility-group">
+        <button class="btn-theme" id="themeBtn" title="تغيير الوضع">☀️</button>
+        <button class="btn-fullscreen" id="fullscreenBtn" title="ملء الشاشة">⛶</button>
+    </div>
+    <div class="group">
+        <span class="group-label">🔴 Z</span>
+        <button class="btn-Z" id="rotZ0cw">↻ Z₀</button>
+        <button class="btn-Z" id="rotZ0ccw">↺ Z₀</button>
+        <button class="btn-Z" id="rotZ1cw">↻ Z₁</button>
+        <button class="btn-Z" id="rotZ1ccw">↺ Z₁</button>
+        <button class="btn-Z" id="rotZ2cw">↻ Z₂</button>
+        <button class="btn-Z" id="rotZ2ccw">↺ Z₂</button>
+    </div>
+    <div class="group">
+        <span class="group-label">🟢 X</span>
+        <button class="btn-X" id="rotX0cw">↻ X₀</button>
+        <button class="btn-X" id="rotX0ccw">↺ X₀</button>
+        <button class="btn-X" id="rotX1cw">↻ X₁</button>
+        <button class="btn-X" id="rotX1ccw">↺ X₁</button>
+        <button class="btn-X" id="rotX2cw">↻ X₂</button>
+        <button class="btn-X" id="rotX2ccw">↺ X₂</button>
+    </div>
+    <div class="group">
+        <span class="group-label">🔵 Y</span>
+        <button class="btn-Y" id="rotY0cw">↻ Y₀</button>
+        <button class="btn-Y" id="rotY0ccw">↺ Y₀</button>
+        <button class="btn-Y" id="rotY1cw">↻ Y₁</button>
+        <button class="btn-Y" id="rotY1ccw">↺ Y₁</button>
+        <button class="btn-Y" id="rotY2cw">↻ Y₂</button>
+        <button class="btn-Y" id="rotY2ccw">↺ Y₂</button>
+    </div>
+</div>
+<canvas id="borromean" width="780" height="780"></canvas>
+<div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:#FFFFFF;"></div> U</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#FFD500;"></div> D</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#00C853;"></div> F</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#2979FF;"></div> B</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#FF1744;"></div> R</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#FF9100;"></div> L</div>
+</div>
+
+<script>
+    (function() {
+        const canvas = document.getElementById('borromean');
+        const ctx = canvas.getContext('2d');
+        let W = 780, H = 780, cx = W/2, cy = H/2;
+        const BASE_SIZE = 780;
+        let scaleFactor = 1;
+        let centers = [], radii = [];
+
+        function updateDimensions(w, h) {
+            W = w; H = h; cx = W/2; cy = H/2;
+            scaleFactor = Math.min(W, H) / BASE_SIZE;
+            const d = 175 * scaleFactor;
+            const hh = (Math.sqrt(3)/2) * d;
+            centers = [
+                { x: cx, y: cy - hh*(2/3), axis: 'Z' },
+                { x: cx - d/2, y: cy + hh*(1/3), axis: 'X' },
+                { x: cx + d/2, y: cy + hh*(1/3), axis: 'Y' }
+            ];
+            radii = [200 * scaleFactor, 165 * scaleFactor, 130 * scaleFactor];
+        }
+        updateDimensions(780, 780);
+
+        const ringColors = {
+            Z: ['#e94560','#d63851','#c0392b'],
+            X: ['#2ecc71','#27ae60','#1e8449'],
+            Y: ['#3498db','#2980b9','#1a5276']
+        };
+        const faceColors = {
+            U:'#FFFFFF', D:'#FFD500', F:'#00C853', B:'#2979FF', R:'#FF1744', L:'#FF9100'
+        };
+
+        function intersect(c1,c2,r1,r2) {
+            const dx=c2.x-c1.x, dy=c2.y-c1.y, dist=Math.sqrt(dx*dx+dy*dy);
+            if(dist>r1+r2||dist<Math.abs(r1-r2)||dist<0.001) return [];
+            const a=(r1*r1-r2*r2+dist*dist)/(2*dist), hh=Math.sqrt(Math.max(0,r1*r1-a*a));
+            const px=c1.x+(a*dx)/dist, py=c1.y+(a*dy)/dist, rx=(-dy*hh)/dist, ry=(dx*hh)/dist;
+            return [{x:px+rx,y:py+ry},{x:px-rx,y:py-ry}];
+        }
+        function over(i,j) { return (i===0&&j===1)||(i===1&&j===2)||(i===2&&j===0); }
+
+        let fixedSlots=[], slotColors=[];
+        function buildFixedSlots() {
+            const raw=[], midZY=(centers[0].x+centers[2].x)/2, midZX=(centers[0].y+centers[1].y)/2;
+            for(let zl=0;zl<3;zl++) for(let yl=0;yl<3;yl++) {
+                const pts=intersect(centers[0],centers[2],radii[zl],radii[yl]);
+                for(const p of pts) raw.push({x:p.x,y:p.y,face:p.x<midZY?'D':'U'});
+            }
+            for(let zl=0;zl<3;zl++) for(let xl=0;xl<3;xl++) {
+                const pts=intersect(centers[0],centers[1],radii[zl],radii[xl]);
+                for(const p of pts) raw.push({x:p.x,y:p.y,face:p.y<midZX?'B':'F'});
+            }
+            for(let xl=0;xl<3;xl++) for(let yl=0;yl<3;yl++) {
+                const pts=intersect(centers[1],centers[2],radii[xl],radii[yl]);
+                if(pts.length===2) {
+                    const l=pts[0].x<pts[1].x?pts[0]:pts[1], r=pts[0].x<pts[1].x?pts[1]:pts[0];
+                    raw.push({x:l.x,y:l.y,face:'L'},{x:r.x,y:r.y,face:'R'});
+                }
+            }
+            const tol=6*scaleFactor, slots=[];
+            for(const r of raw) {
+                let found=false;
+                for(const s of slots) if(Math.hypot(s.x-r.x,s.y-r.y)<tol) { if(!s.faces.includes(r.face)) s.faces.push(r.face); found=true; break; }
+                if(!found) slots.push({x:r.x,y:r.y,faces:[r.face]});
+            }
+            return slots.map((s,i)=>({id:i,x:s.x,y:s.y,initialFaces:[...s.faces]}));
+        }
+        function resetState() { fixedSlots=buildFixedSlots(); slotColors=fixedSlots.map(s=>({slotId:s.id,colors:[...s.initialFaces]})); }
+        resetState();
+
+        function classifySlots() {
+            const cls=[];
+            for(const s of fixedSlots) {
+                const info={slotId:s.id,x:s.x,y:s.y};
+                for(let zl=0;zl<3;zl++) if(Math.abs(Math.hypot(s.x-centers[0].x,s.y-centers[0].y)-radii[zl])<3*scaleFactor) { info.zl=zl; break; }
+                for(let xl=0;xl<3;xl++) if(Math.abs(Math.hypot(s.x-centers[1].x,s.y-centers[1].y)-radii[xl])<3*scaleFactor) { info.xl=xl; break; }
+                for(let yl=0;yl<3;yl++) if(Math.abs(Math.hypot(s.x-centers[2].x,s.y-centers[2].y)-radii[yl])<3*scaleFactor) { info.yl=yl; break; }
+                cls.push(info);
+            }
+            return cls;
+        }
+        let slotClassification=classifySlots();
+        let moveHistory=[];
+        function updateMoveCounter() { document.getElementById('moveCounter').textContent='الحركات: '+moveHistory.length; document.getElementById('solveBtn').disabled=moveHistory.length===0; }
+
+        let anim=null;
+        function startRotate(axis,layerIdx,dir='cw',recordMove=true,duration=1500,onComplete=null) {
+            if(anim) return;
+            const ci={Z:0,X:1,Y:2}[axis], center=centers[ci], radius=radii[layerIdx];
+            const ringSlots=slotClassification.filter(s=>(axis==='Z'?s.zl===layerIdx:axis==='X'?s.xl===layerIdx:s.yl===layerIdx));
+            if(ringSlots.length<4) { if(onComplete) onComplete(); return; }
+            ringSlots.sort((a,b)=>{const sa=fixedSlots.find(s=>s.id===a.slotId), sb=fixedSlots.find(s=>s.id===b.slotId); return Math.atan2(sa.y-center.y,sa.x-center.x)-Math.atan2(sb.y-center.y,sb.x-center.x);});
+            const shift=dir==='cw'?3:-3, len=ringSlots.length;
+            const curCols=ringSlots.map(s=>{const sc=slotColors.find(c=>c.slotId===s.slotId); return [...sc.colors];});
+            const newCols=[];
+            for(let i=0;i<len;i++) newCols[i]=curCols[(i-shift+len)%len];
+            for(let i=0;i<len;i++) { const sc=slotColors.find(c=>c.slotId===ringSlots[i].slotId); sc.colors=[...newCols[i]]; }
+            if(recordMove) { moveHistory.push({axis,layerIdx,dir}); updateMoveCounter(); }
+            const phantom=[];
+            for(let i=0;i<len;i++) {
+                const from=fixedSlots.find(s=>s.id===ringSlots[i].slotId), toIdx=(i+shift+len)%len, to=fixedSlots.find(s=>s.id===ringSlots[toIdx].slotId);
+                let fromAng=Math.atan2(from.y-center.y,from.x-center.x), toAng=Math.atan2(to.y-center.y,to.x-center.x);
+                let diff=toAng-fromAng;
+                if(dir==='cw'&&diff<0) diff+=2*Math.PI; if(dir==='ccw'&&diff>0) diff-=2*Math.PI;
+                toAng=fromAng+diff;
+                phantom.push({startAngle:fromAng,targetAngle:toAng,colors:[...curCols[i]],sourceSlotId:ringSlots[i].slotId});
+            }
+            anim={phantomPoints:phantom,center,radius,duration,startTime:performance.now(),onComplete};
+            disableAllButtons(); document.getElementById('resetBtn').disabled=false; document.getElementById('themeBtn').disabled=false; document.getElementById('fullscreenBtn').disabled=false;
+            requestAnimationFrame(animateLoop);
+        }
+        function animateLoop(now) {
+            if(!anim) return;
+            const p=Math.min((now-anim.startTime)/anim.duration,1), eased=p<0.5?8*p*p*p*p:1-Math.pow(-2*p+2,4)/2;
+            for(const pt of anim.phantomPoints) {
+                const ang=pt.startAngle+(pt.targetAngle-pt.startAngle)*eased;
+                pt.currentX=anim.center.x+anim.radius*Math.cos(ang); pt.currentY=anim.center.y+anim.radius*Math.sin(ang);
+            }
+            draw();
+            if(p<1) requestAnimationFrame(animateLoop);
+            else { const cb=anim.onComplete; anim=null; draw(); enableAllButtons(); document.getElementById('solveBtn').disabled=moveHistory.length===0; if(cb) cb(); }
+        }
+        function disableAllButtons() { document.querySelectorAll('button').forEach(b=>b.disabled=true); document.getElementById('resetBtn').disabled=false; document.getElementById('themeBtn').disabled=false; document.getElementById('fullscreenBtn').disabled=false; }
+        function enableAllButtons() { document.querySelectorAll('button').forEach(b=>b.disabled=false); document.getElementById('solveBtn').disabled=moveHistory.length===0; }
+
+        function scramble() {
+            if(anim) return;
+            const axes=['Z','X','Y'], layers=[0,1,2], dirs=['cw','ccw'], num=14+Math.floor(Math.random()*8), moves=[];
+            for(let i=0;i<num;i++) moves.push({axis:axes[Math.floor(Math.random()*3)],layerIdx:layers[Math.floor(Math.random()*3)],dir:dirs[Math.floor(Math.random()*2)]});
+            disableAllButtons(); document.getElementById('scrambleBtn').disabled=true; document.getElementById('solveBtn').disabled=true;
+            let idx=0;
+            function next() { if(idx>=moves.length) { enableAllButtons(); document.getElementById('solveBtn').disabled=moveHistory.length===0; updateMoveCounter(); draw(); return; } const m=moves[idx]; idx++; startRotate(m.axis,m.layerIdx,m.dir,true,900,next); }
+            next();
+        }
+        function solve() {
+            if(anim||moveHistory.length===0) return;
+            const rev=[...moveHistory].reverse(); moveHistory=[]; updateMoveCounter();
+            disableAllButtons(); document.getElementById('solveBtn').disabled=true; document.getElementById('scrambleBtn').disabled=true;
+            let idx=0;
+            function next() { if(idx>=rev.length) { moveHistory=[]; updateMoveCounter(); enableAllButtons(); document.getElementById('solveBtn').disabled=true; draw(); return; } const m=rev[idx]; idx++; startRotate(m.axis,m.layerIdx,m.dir==='cw'?'ccw':'cw',false,1200,next); }
+            next();
+        }
+        function reset() { if(anim) return; moveHistory=[]; updateMoveCounter(); resetState(); slotClassification=classifySlots(); document.getElementById('solveBtn').disabled=true; draw(); }
+
+        let isDark=false; const themeBtn=document.getElementById('themeBtn');
+        function updateTheme() { document.body.classList.toggle('dark-mode',isDark); themeBtn.textContent=isDark?'🌙':'☀️'; themeBtn.title=isDark?'الوضع الفاتح':'الوضع الداكن'; draw(); }
+        themeBtn.addEventListener('click',()=>{ isDark=!isDark; updateTheme(); });
+
+        let isFull=false; const fullBtn=document.getElementById('fullscreenBtn');
+        function resizeCanvas() {
+            if(isFull) { const w=window.innerWidth,h=window.innerHeight; canvas.style.width=w+'px'; canvas.style.height=h+'px'; canvas.width=w; canvas.height=h; updateDimensions(w,h); }
+            else { canvas.style.width=''; canvas.style.height=''; canvas.width=780; canvas.height=780; updateDimensions(780,780); }
+            resetState(); slotClassification=classifySlots(); moveHistory=[]; updateMoveCounter(); document.getElementById('solveBtn').disabled=true; draw();
+        }
+        fullBtn.addEventListener('click',()=>{ if(!isFull) document.documentElement.requestFullscreen(); else document.exitFullscreen(); });
+        function handleFS() { isFull=!!(document.fullscreenElement||document.webkitFullscreenElement); document.body.classList.toggle('fullscreen-mode',isFull); fullBtn.textContent=isFull?'✕':'⛶'; resizeCanvas(); }
+        document.addEventListener('fullscreenchange',handleFS); document.addEventListener('webkitfullscreenchange',handleFS);
+        window.addEventListener('resize',()=>{ if(isFull) resizeCanvas(); });
+
+        let scale=1, offX=0, offY=0, pinch=0, pan=null;
+        canvas.addEventListener('touchstart',e=>{ e.preventDefault(); if(e.touches.length===1) pan={x:e.touches[0].clientX,y:e.touches[0].clientY}; else if(e.touches.length===2) pinch=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY); },{passive:false});
+        canvas.addEventListener('touchmove',e=>{ e.preventDefault(); if(e.touches.length===1&&pan) { offX+=e.touches[0].clientX-pan.x; offY+=e.touches[0].clientY-pan.y; pan={x:e.touches[0].clientX,y:e.touches[0].clientY}; draw(); } else if(e.touches.length===2) { const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY); if(pinch) scale=Math.min(2.5,Math.max(0.5,scale*d/pinch)); pinch=d; draw(); } },{passive:false});
+        canvas.addEventListener('touchend',e=>{ e.preventDefault(); pan=null; pinch=0; });
+
+        function buildSegments() {
+            const segs=[];
+            for(let a=0;a<3;a++) for(let l=0;l<3;l++) {
+                const r=radii[l], c=centers[a], bps=[];
+                for(let o=0;o<3;o++) { if(o===a) continue; for(let ol=0;ol<3;ol++) { const pts=intersect(c,centers[o],r,radii[ol]); for(const p of pts) bps.push({angle:Math.atan2(p.y-c.y,p.x-c.x),otherAxis:o}); } }
+                if(bps.length<2) { segs.push({c,r,s:0,e:2*Math.PI,axis:a,layer:l,depth:0.8+l*0.1}); continue; }
+                bps.sort((a,b)=>a.angle-b.angle); const uq=[bps[0]]; for(let i=1;i<bps.length;i++) if(bps[i].angle-uq[uq.length-1].angle>0.01) uq.push(bps[i]);
+                for(let i=0;i<uq.length;i++) {
+                    const st=uq[i], en=uq[(i+1)%uq.length]; let ov=false;
+                    if(st.otherAxis===en.otherAxis) ov=over(a,st.otherAxis);
+                    else { const ma=(st.angle+en.angle)/2, mx=c.x+r*Math.cos(ma), my=c.y+r*Math.sin(ma); const d1=Math.hypot(mx-centers[st.otherAxis].x,my-centers[st.otherAxis].y), d2=Math.hypot(mx-centers[en.otherAxis].x,my-centers[en.otherAxis].y); ov=over(a,d1<d2?st.otherAxis:en.otherAxis); }
+                    segs.push({c,r,s:st.angle,e:en.angle,axis:a,layer:l,depth:(ov?2.5:0.8)+l*0.1});
+                }
+            }
+            segs.sort((a,b)=>a.depth-b.depth);
+            return segs;
+        }
+        let segments=buildSegments();
+        const origReset=resetState; resetState=function(){ origReset(); segments=buildSegments(); };
+
+        const borderColsLight={U:'#999',D:'#B8860B',F:'#00695c',B:'#0d47a1',R:'#b71c1c',L:'#e65100'};
+        const borderColsDark={U:'#888',D:'#B8860B',F:'#004d30',B:'#001f5c',R:'#8b0000',L:'#cc5500'};
+
+        function drawCircularText(text, x, y, radius, startAngle, fontSize, color) {
+            const off = document.createElement('canvas');
+            const offCtx = off.getContext('2d');
+            const font = `300 ${fontSize}px "Segoe UI", Tahoma, Geneva, Verdana, sans-serif`;
+            offCtx.font = font;
+            const tw = offCtx.measureText(text).width;
+            const th = fontSize * 1.8;
+            off.width = tw;
+            off.height = th;
+
+            offCtx.font = font;
+            offCtx.direction = 'rtl';
+            offCtx.textAlign = 'right';
+            offCtx.textBaseline = 'top';
+            offCtx.fillStyle = color;
+            offCtx.fillText(text, tw, 0);
+
+            const totalAngle = tw / radius;
+            let angle = startAngle + totalAngle / 2;
+            const step = 2;
+
+            for (let sx = tw; sx > 0; sx -= step) {
+                const sw = Math.min(step, sx);
+                const srcX = sx - sw;
+                const midAngle = angle - (sw / 2) / radius;
+                const px = x + radius * Math.cos(midAngle);
+                const py = y + radius * Math.sin(midAngle);
+
+                ctx.save();
+                ctx.translate(px, py);
+                ctx.rotate(midAngle + Math.PI / 2);
+                ctx.drawImage(off, srcX, 0, sw, th, -sw/2, -th/2, sw, th);
+                ctx.restore();
+
+                angle -= sw / radius;
+            }
+        }
+
+        function draw() {
+            ctx.clearRect(0,0,W,H); ctx.save(); ctx.translate(cx+offX, cy+offY); ctx.scale(scale,scale); ctx.translate(-cx,-cy);
+            ctx.fillStyle=isDark?'#16213e':'#f8f9fb'; ctx.fillRect(0,0,W,H);
+            ctx.lineWidth=1.8*scaleFactor; ctx.lineCap='round';
+            for(const s of segments) { ctx.strokeStyle=ringColors[centers[s.axis].axis][s.layer]; ctx.beginPath(); ctx.arc(s.c.x,s.c.y,s.r,s.s,s.e); ctx.stroke(); }
+
+            const textSize = 18 * scaleFactor;
+            const goldColor = '#B8860B';
+
+            // Z (حمراء) - الأعلى
+            const textRadiusZ = (radii[0] + radii[1]) / 2;
+            drawCircularText('صفحة فكرة وتطبيق ذكي', centers[0].x, centers[0].y, textRadiusZ, -Math.PI/2, textSize, goldColor);
+
+            // X (خضراء) - اليسار
+            const textRadiusX = (radii[0] + radii[1]) / 2;
+            drawCircularText('صفحة فكرة وتطبيق ذكي', centers[1].x, centers[1].y, textRadiusX, Math.PI, textSize, goldColor);
+
+            // Y (زرقاء) - اليمين
+            const textRadiusY = (radii[0] + radii[1]) / 2;
+            drawCircularText('صفحة فكرة وتطبيق ذكي', centers[2].x, centers[2].y, textRadiusY, 0, textSize, goldColor);
+
+            if(anim&&anim.phantomPoints) for(const p of anim.phantomPoints) if(p.currentX!==undefined) drawPoint(p.currentX,p.currentY,p.colors);
+            for(const sc of slotColors) {
+                const slot=fixedSlots.find(s=>s.id===sc.slotId); if(!slot) continue;
+                if(anim&&anim.phantomPoints&&anim.phantomPoints.some(p=>p.sourceSlotId===sc.slotId)) continue;
+                drawPoint(slot.x,slot.y,sc.colors);
+            }
+            const rn={Z:['Z₀','Z₁','Z₂'], X:['X₀','X₁','X₂'], Y:['Y₀','Y₁','Y₂']};
+            ctx.font=`bold ${11*scaleFactor}px system-ui`; ctx.textAlign='center';
+            for(let a=0;a<3;a++) for(let l=0;l<3;l++) { const r=radii[l], c=centers[a], la=-Math.PI/2; ctx.fillStyle=ringColors[centers[a].axis][l]; ctx.fillText(rn[centers[a].axis][l], c.x+(r+16*scaleFactor)*Math.cos(la), c.y+(r+16*scaleFactor)*Math.sin(la)); }
+            ctx.restore();
+        }
+
+        function drawPoint(x,y,cols) {
+            const n=cols.length, pr=10*scaleFactor, bCols=isDark?borderColsDark:borderColsLight;
+            if(n===1) {
+                const col=faceColors[cols[0]], bor=bCols[cols[0]];
+                ctx.save(); ctx.shadowColor=isDark?'rgba(0,0,0,0.3)':'rgba(0,0,0,0.15)'; ctx.shadowBlur=4*scaleFactor; ctx.shadowOffsetX=1*scaleFactor; ctx.shadowOffsetY=1*scaleFactor;
+                const grad=ctx.createRadialGradient(x,y,pr*0.3,x,y,pr*1.4); grad.addColorStop(0,col); grad.addColorStop(0.7,col); grad.addColorStop(1,'rgba(255,255,255,0)');
+                ctx.beginPath(); ctx.arc(x,y,pr*1.4,0,2*Math.PI); ctx.fillStyle=grad; ctx.fill();
+                ctx.beginPath(); ctx.arc(x,y,pr,0,2*Math.PI); ctx.fillStyle=col; ctx.fill(); ctx.strokeStyle=bor; ctx.lineWidth=2*scaleFactor; ctx.stroke();
+                ctx.restore();
+            } else {
+                const sa=(2*Math.PI)/n;
+                ctx.save(); ctx.shadowColor=isDark?'rgba(0,0,0,0.3)':'rgba(0,0,0,0.15)'; ctx.shadowBlur=4*scaleFactor; ctx.shadowOffsetX=1*scaleFactor; ctx.shadowOffsetY=1*scaleFactor;
+                for(let f=0;f<n;f++) { const col=faceColors[cols[f]], start=f*sa-Math.PI/2; ctx.beginPath(); ctx.moveTo(x,y); ctx.arc(x,y,pr,start,start+sa); ctx.closePath(); ctx.fillStyle=col; ctx.fill(); ctx.strokeStyle='rgba(0,0,0,0.2)'; ctx.lineWidth=0.6*scaleFactor; ctx.stroke(); }
+                ctx.beginPath(); ctx.arc(x,y,pr+0.5*scaleFactor,0,2*Math.PI); ctx.strokeStyle=isDark?'#ccc':'#555'; ctx.lineWidth=2.2*scaleFactor; ctx.stroke();
+                ctx.restore();
+            }
+        }
+
+        document.getElementById('scrambleBtn').addEventListener('click',scramble);
+        document.getElementById('solveBtn').addEventListener('click',solve);
+        document.getElementById('resetBtn').addEventListener('click',reset);
+        const bind=(id,ax,l,dir)=>document.getElementById(id).addEventListener('click',()=>startRotate(ax,l,dir,true,1500));
+        bind('rotZ0cw','Z',0,'cw'); bind('rotZ0ccw','Z',0,'ccw'); bind('rotZ1cw','Z',1,'cw'); bind('rotZ1ccw','Z',1,'ccw'); bind('rotZ2cw','Z',2,'cw'); bind('rotZ2ccw','Z',2,'ccw');
+        bind('rotX0cw','X',0,'cw'); bind('rotX0ccw','X',0,'ccw'); bind('rotX1cw','X',1,'cw'); bind('rotX1ccw','X',1,'ccw'); bind('rotX2cw','X',2,'cw'); bind('rotX2ccw','X',2,'ccw');
+        bind('rotY0cw','Y',0,'cw'); bind('rotY0ccw','Y',0,'ccw'); bind('rotY1cw','Y',1,'cw'); bind('rotY1ccw','Y',1,'ccw'); bind('rotY2cw','Y',2,'cw'); bind('rotY2ccw','Y',2,'ccw');
+
+        updateTheme(); draw();
+    })();
+</script>
+</body>
+</html>
